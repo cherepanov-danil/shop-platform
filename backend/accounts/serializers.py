@@ -5,10 +5,15 @@ from .models import User
 
 
 class UserSerializer(serializers.ModelSerializer):
+    is_manager = serializers.SerializerMethodField()
+
     class Meta:
         model = User
-        fields = ["id", "username", "email", "first_name", "last_name"]
-        read_only_fields = ["id", "username"]
+        fields = ["id", "username", "email", "first_name", "last_name", "is_manager"]
+        read_only_fields = ["id", "username", "is_manager"]
+
+    def get_is_manager(self, user):
+        return user.is_superuser or user.groups.filter(name="Менеджеры").exists()
 
 
 class RegisterSerializer(serializers.ModelSerializer):
