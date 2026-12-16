@@ -1,0 +1,128 @@
+import {
+  clearTokens,
+  getAccessToken,
+  getRefreshToken,
+  saveTokens,
+} from './utils/tokenStorage.js'
+
+const API_URL = import.meta.env.VITE_API_URL ?? ''
+const UNAVAILABLE = 'Сервер недоступен. Проверьте, что запущен Django: python manage.py runserver'
+
+let onUnauthorized = () => {}
+export function setUnauthorizedHandler(handler) {
+  onUnauthorized = handler
+}
+
+async function send(path, { method = 'GET', body, auth = true } = {}) {
+  const headers = {}
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+  }
+  const token = getAccessToken()
+  if (auth && token) {
+    headers.Authorization = `Bearer ${token}`
+  }
+  let response
+  try {
+    response = await fetch(API_URL + path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new Error(UNAVAILABLE)
+  }
+  if (response.status === 502) {
+    throw new Error(UNAVAILABLE)
+  }
+  return response
+}
+
+async function refreshAccessToken() {
+  const response = await send('/api/auth/token/refresh/', {
+    method: 'POST',
+    body: { refresh: getRefreshToken() },
+    auth: false,
+  })
+  if (!response.ok) {
+    return false
+  }
+  saveTokens(await response.json())
+  return true
+}
+
+function errorMessage(data) {
+  if (typeof data.detail === 'string') {
+    return data.detail
+  }
+  return Object.entries(data)
+    .map(([field, messages]) => `${field}: ${[].concat(messages).join(' ')}`)
+    .join('; ')
+}
+
+async function request(path, options) {
+  let response = await send(path, options)
+  
+  // Если 401 (токен протух) и есть refresh — обновляем и повторяем
+  if (response.status === 401 && getRefreshToken()) {
+    const refreshed = await refreshAccessToken()
+    if (!refreshed) {
+      clearTokens()
+      onUnauthorized()
+    }
+    response = await send(path, options)
+  }
+  
+  if (!response.ok) {
+    let message = `Сервер ответил ошибкой ${response.status}`
+    try {
+      message = errorMessage(await response.json()) || message
+    } catch {
+      // тело ответа не JSON
+    }
+    const error = new Error(message)
+    error.status = response.status
+    throw error
+  }
+  return response.json()
+}
+
+export function fetchProducts() {
+  return request('/api/catalog/products/')
+}
+export function fetchProduct(id) {
+  return request(`/api/catalog/products/${id}/`)
+}
+
+export function login(username, password) {
+  return request('/api/auth/token/', {
+    method: 'POST',
+    body: { username, password },
+    auth: false,
+  })
+}
+
+export function register(data) {
+  return request('/api/auth/register/', { method: 'POST', body: data, auth: false })
+}
+
+export function fetchMe() {
+  return request('/api/auth/me/')
+}
+
+export function createOrder(order) {
+  return request('/api/orders/', { method: 'POST', body: order })
+}
+export function fetchOrders() {
+  return request('/api/orders/')
+}
+export function fetchOrder(id) {
+  return request(`/api/orders/${id}/`)
+}
+
+export function cancelOrder(id) {
+  return request(`/api/orders/${id}/cancel/`, { method: 'POST' })
+}
+export function updateMe(data) {
+  return request('/api/auth/me/', { method: 'PATCH', body: data })
+}
