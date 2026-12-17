@@ -6,7 +6,7 @@ import { formatPrice } from '../utils/format.js'
 function Header() {
   const { count, finalTotal } = useCart()
   const { user, logout } = useAuth()
-  
+
   return (
     <header className="header">
       <Link to="/" className="brand">
@@ -22,8 +22,9 @@ function Header() {
         {user ? (
           <>
             <NavLink to="/orders">Мои заказы</NavLink>
+            {user.is_manager && <NavLink to="/manager">Персонал</NavLink>}
             <NavLink to="/profile" className="nav-user" style={{ textDecoration: 'underline' }}>
-              {user.username} (Профиль)
+              {user.username}
             </NavLink>
             <button type="button" className="nav-logout" onClick={logout}>
               Выйти
