@@ -13,6 +13,7 @@ class OrderViewSet(
     viewsets.GenericViewSet,
 ):
     serializer_class = OrderSerializer
+    pagination_class = None
 
     def get_queryset(self):
         return self.request.user.orders.prefetch_related("items__product")
