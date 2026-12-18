@@ -147,6 +147,16 @@ export function cancelOrder(id) {
   return request(`/api/orders/${id}/cancel/`, { method: 'POST' })
 }
 
+// --- Промокоды ---
+
+export function checkPromo(code, items) {
+  return request('/api/promo/check/', {
+    method: 'POST',
+    body: { code, items },
+    auth: false,
+  })
+}
+
 // --- Рабочее место персонала ---
 
 export function fetchManagerOrders(params = {}) {
@@ -181,4 +191,16 @@ export function updateProduct(id, formData) {
     body: formData,
     isForm: true,
   })
+}
+
+export function fetchManagerPromos() {
+  return request('/api/manager/promos/')
+}
+
+export function createPromo(data) {
+  return request('/api/manager/promos/', { method: 'POST', body: data })
+}
+
+export function updatePromo(id, data) {
+  return request(`/api/manager/promos/${id}/`, { method: 'PATCH', body: data })
 }
