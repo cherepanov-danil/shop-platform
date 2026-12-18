@@ -417,3 +417,13 @@ textarea {
   border-radius: 6px;
   background: #e9ecef;
 }
+.hint {
+  margin: 0 0 12px;
+  color: #656d76;
+  font-size: 14px;
+}
+.order-items th {
+  text-align: left;
+  padding: 8px 4px;
+  border-bottom: 1px solid #d0d7de;
+}
