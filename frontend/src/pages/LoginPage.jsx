@@ -8,8 +8,8 @@ function LoginPage() {
   const location = useLocation()
   const [form, setForm] = useState({ username: '', password: '' })
   const [error, setError] = useState(null)
+  const [errorData, setErrorData] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  
   const from = location.state?.from ?? '/'
 
   if (user !== null && !isSubmitting) {
@@ -18,19 +18,34 @@ function LoginPage() {
 
   function handleChange(e) {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }))
+    setError(null)
+    setErrorData(null)
   }
 
   async function handleSubmit(e) {
     e.preventDefault()
     setIsSubmitting(true)
     setError(null)
+    setErrorData(null)
     try {
       await login(form.username, form.password)
       navigate(from, { replace: true })
     } catch (error) {
-      setError(error.status === 401 ? 'Неверное имя пользователя или пароль' : error.message)
+      if (error.status === 401) {
+        setError('Неверное имя пользователя или пароль')
+      } else {
+        setError(error.message)
+        setErrorData(error.data)
+      }
       setIsSubmitting(false)
     }
+  }
+
+  function fieldError(field) {
+    if (!errorData) return null
+    const msg = errorData[field]
+    if (!msg) return null
+    return Array.isArray(msg) ? msg.join(' ') : String(msg)
   }
 
   return (
@@ -47,6 +62,7 @@ function LoginPage() {
           required
         />
       </label>
+      {fieldError('username') && <p className="error">{fieldError('username')}</p>}
       <label>
         Пароль
         <input
@@ -58,6 +74,7 @@ function LoginPage() {
           required
         />
       </label>
+      {fieldError('password') && <p className="error">{fieldError('password')}</p>}
       {error && <p className="error">{error}</p>}
       <div className="cart-actions">
         <button type="submit" disabled={isSubmitting}>

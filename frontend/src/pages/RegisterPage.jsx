@@ -10,6 +10,7 @@ function RegisterPage() {
   const location = useLocation()
   const [form, setForm] = useState(initialForm)
   const [error, setError] = useState(null)
+  const [errorData, setErrorData] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   if (user !== null && !isSubmitting) {
@@ -18,6 +19,8 @@ function RegisterPage() {
 
   function handleChange(e) {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }))
+    setError(null)
+    setErrorData(null)
   }
 
   async function handleSubmit(e) {
@@ -28,13 +31,22 @@ function RegisterPage() {
     }
     setIsSubmitting(true)
     setError(null)
+    setErrorData(null)
     try {
       await register({ username: form.username, email: form.email, password: form.password })
       navigate(location.state?.from ?? '/', { replace: true })
     } catch (error) {
       setError(error.message)
+      setErrorData(error.data)
       setIsSubmitting(false)
     }
+  }
+
+  function fieldError(field) {
+    if (!errorData) return null
+    const msg = errorData[field]
+    if (!msg) return null
+    return Array.isArray(msg) ? msg.join(' ') : String(msg)
   }
 
   return (
@@ -50,10 +62,12 @@ function RegisterPage() {
           required
         />
       </label>
+      {fieldError('username') && <p className="error">{fieldError('username')}</p>}
       <label>
         Электронная почта
         <input name="email" type="email" value={form.email} onChange={handleChange} />
       </label>
+      {fieldError('email') && <p className="error">{fieldError('email')}</p>}
       <label>
         Пароль
         <input
@@ -65,6 +79,7 @@ function RegisterPage() {
           required
         />
       </label>
+      {fieldError('password') && <p className="error">{fieldError('password')}</p>}
       <label>
         Пароль ещё раз
         <input
