@@ -32,7 +32,7 @@ function validate(form) {
 export default function CheckoutScreen() {
   const router = useRouter()
   const { user } = useAuth()
-  const { lines, total, clearCart } = useCart()
+  const { lines, discount, finalTotal, appliedPromo, clearCart } = useCart()
 
   const [form, setForm] = useState({
     full_name: [user.first_name, user.last_name].filter(Boolean).join(' '),
@@ -58,9 +58,7 @@ export default function CheckoutScreen() {
 
   async function submit() {
     setSubmitted(true)
-    if (Object.keys(errors).length > 0) {
-      return
-    }
+    if (Object.keys(errors).length > 0) return
     setSubmitting(true)
     setSubmitError(null)
     try {
@@ -69,6 +67,7 @@ export default function CheckoutScreen() {
         phone: form.phone.trim(),
         address: form.address.trim(),
         comment: form.comment.trim(),
+        promo_code: appliedPromo?.code ?? '',
         items: lines.map((line) => ({
           product_id: line.productId,
           quantity: line.quantity,
@@ -91,7 +90,14 @@ export default function CheckoutScreen() {
         <Text style={styles.summaryText}>
           Товаров: {lines.reduce((s, l) => s + l.quantity, 0)}
         </Text>
-        <Text style={styles.summaryTotal}>{formatPrice(total)}</Text>
+        <View style={{ alignItems: 'flex-end' }}>
+          {appliedPromo && (
+            <Text style={styles.discount}>
+              Скидка ({appliedPromo.code}): −{formatPrice(discount)}
+            </Text>
+          )}
+          <Text style={styles.summaryTotal}>{formatPrice(finalTotal)}</Text>
+        </View>
       </View>
 
       <Field
@@ -161,6 +167,7 @@ const styles = StyleSheet.create({
   },
   summaryText: { fontSize: 15, color: colors.muted },
   summaryTotal: { fontSize: 18, fontWeight: '700', color: colors.text },
+  discount: { fontSize: 13, color: colors.success },
   agreeRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   agreeText: { flex: 1, fontSize: 14, color: colors.text },
   error: { color: colors.danger, fontSize: 14 },

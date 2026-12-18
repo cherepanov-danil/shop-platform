@@ -132,3 +132,10 @@ export function fetchOrder(id) {
 export function cancelOrder(id) {
   return request(`/api/orders/${id}/cancel/`, { method: 'POST' })
 }
+export function checkPromo(code, items) {
+  return request('/api/promo/check/', {
+    method: 'POST',
+    body: { code, items },
+    auth: false,
+  })
+}

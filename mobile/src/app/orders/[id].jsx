@@ -56,6 +56,16 @@ export default function OrderScreen() {
             </Text>
           </View>
         ))}
+        {order.promo_code ? (
+          <>
+            <View style={styles.row}>
+              <Text style={styles.discountLabel}>Промокод {order.promo_code}</Text>
+              <Text style={styles.discountValue}>
+                −{formatPrice(order.discount_amount)}
+              </Text>
+            </View>
+          </>
+        ) : null}
         <View style={[styles.row, styles.totalRow]}>
           <Text style={styles.total}>Итого</Text>
           <Text style={styles.total}>{formatPrice(order.total_price)}</Text>
@@ -104,5 +114,7 @@ const styles = StyleSheet.create({
     paddingTop: 8,
   },
   total: { fontSize: 17, fontWeight: '700', color: colors.text },
+  discountLabel: { fontSize: 14, color: colors.success },
+  discountValue: { fontSize: 14, color: colors.success, fontWeight: '600' },
   value: { fontSize: 16, color: colors.text, marginBottom: 4 },
 })
