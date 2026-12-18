@@ -6,6 +6,7 @@ from .models import Order
 
 ORDER_DATA = {"full_name": "Анна Смирнова", "phone": "+7 913 000-00-00", "address": "Новосибирск"}
 
+
 class ShopApiTests(APITestCase):
     @classmethod
     def setUpTestData(cls):
@@ -26,17 +27,22 @@ class ShopApiTests(APITestCase):
     def test_catalog_is_public_and_hides_inactive(self):
         response = self.client.get("/api/catalog/products/")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual([p["title"] for p in response.data], ["Монитор"])
-        self.assertEqual(response.data[0]["price"], 10000)
+        results = response.data["results"]
+        self.assertEqual([p["title"] for p in results], ["Монитор"])
+        self.assertEqual(results[0]["price"], 10000)
 
     def test_token_and_me(self):
-        response = self.client.post("/api/auth/token/", {"username": "anna", "password": "test-pass-123"})
+        response = self.client.post(
+            "/api/auth/token/", {"username": "anna", "password": "test-pass-123"}
+        )
         self.assertEqual(response.status_code, 200)
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {response.data['access']}")
         self.assertEqual(self.client.get("/api/auth/me/").data["username"], "anna")
 
     def test_register_validates_password(self):
-        response = self.client.post("/api/auth/register/", {"username": "ivan", "password": "123"})
+        response = self.client.post(
+            "/api/auth/register/", {"username": "ivan", "password": "123"}
+        )
         self.assertEqual(response.status_code, 400)
         self.assertIn("password", response.data)
 

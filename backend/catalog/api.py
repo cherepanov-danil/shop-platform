@@ -1,3 +1,5 @@
+import re
+
 from django.db.models import Q
 from rest_framework import permissions, viewsets
 from rest_framework.decorators import action
@@ -36,7 +38,10 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
 
         search = params.get("search")
         if search:
-            qs = qs.filter(Q(name__icontains=search) | Q(description__icontains=search))
+            pattern = re.escape(search)
+            qs = qs.filter(
+                Q(name__iregex=pattern) | Q(description__iregex=pattern)
+            )
 
         in_stock = params.get("stock")
         if in_stock == "1":
@@ -65,6 +70,6 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 router = DefaultRouter()
-router.register("categories", CategoryViewSet)
-router.register("products", ProductViewSet)
+router.register("categories", CategoryViewSet, basename="category")
+router.register("products", ProductViewSet, basename="product")
 urlpatterns = router.urls
