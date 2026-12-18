@@ -71,7 +71,14 @@ function ManagerOrdersPage() {
     <section className="details">
       <h2>Заказы</h2>
       <div className="filters" style={{ marginBottom: 16 }}>
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+        <label className="visually-hidden" htmlFor="manager-orders-status">
+          Статус
+        </label>
+        <select
+          id="manager-orders-status"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+        >
           <option value="">Все статусы</option>
           {Object.entries(STATUS_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
@@ -84,43 +91,45 @@ function ManagerOrdersPage() {
       {orders.length === 0 ? (
         <p className="empty">Заказов нет.</p>
       ) : (
-        <table className="order-items">
-          <thead>
-            <tr>
-              <th>№</th>
-              <th>Дата</th>
-              <th>Покупатель</th>
-              <th>Статус</th>
-              <th>Сумма</th>
-              <th>Действия</th>
-            </tr>
-          </thead>
-          <tbody>
-            {orders.map((order) => (
-              <tr key={order.id}>
-                <td>{order.id}</td>
-                <td>{dateFormat.format(new Date(order.created_at))}</td>
-                <td>{order.full_name}</td>
-                <td>{order.status_display}</td>
-                <td>{formatPrice(order.total_price)}</td>
-                <td>
-                  {order.allowed_transitions?.map((next) => (
-                    <button
-                      key={next}
-                      type="button"
-                      className="secondary"
-                      style={{ marginRight: 8 }}
-                      disabled={busyId === order.id}
-                      onClick={() => handleChangeStatus(order, next)}
-                    >
-                      {ACTION_LABELS[next] || next}
-                    </button>
-                  ))}
-                </td>
+        <div className="table-wrap">
+          <table className="order-items">
+            <thead>
+              <tr>
+                <th>№</th>
+                <th>Дата</th>
+                <th>Покупатель</th>
+                <th>Статус</th>
+                <th>Сумма</th>
+                <th>Действия</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {orders.map((order) => (
+                <tr key={order.id}>
+                  <td>{order.id}</td>
+                  <td>{dateFormat.format(new Date(order.created_at))}</td>
+                  <td>{order.full_name}</td>
+                  <td>{order.status_display}</td>
+                  <td>{formatPrice(order.total_price)}</td>
+                  <td>
+                    {order.allowed_transitions?.map((next) => (
+                      <button
+                        key={next}
+                        type="button"
+                        className="secondary"
+                        style={{ marginRight: 8 }}
+                        disabled={busyId === order.id}
+                        onClick={() => handleChangeStatus(order, next)}
+                      >
+                        {ACTION_LABELS[next] || next}
+                      </button>
+                    ))}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   )

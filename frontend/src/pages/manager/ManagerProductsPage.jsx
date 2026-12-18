@@ -225,50 +225,52 @@ function ManagerProductsPage() {
         </div>
       </form>
 
-      <table className="order-items">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Фото</th>
-            <th>Название</th>
-            <th>Категория</th>
-            <th>Цена</th>
-            <th>Остаток</th>
-            <th>Активен</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {products.map((p) => (
-            <tr key={p.id}>
-              <td>{p.id}</td>
-              <td>
-                {p.image && (
-                  <img
-                    src={p.image}
-                    alt=""
-                    style={{ width: 48, height: 32, objectFit: 'contain' }}
-                  />
-                )}
-              </td>
-              <td>{p.title}</td>
-              <td>{p.category}</td>
-              <td>{formatPrice(p.price)}</td>
-              <td>{p.stock}</td>
-              <td>{p.is_active ? 'да' : 'нет'}</td>
-              <td>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => startEdit(p)}
-                >
-                  Редактировать
-                </button>
-              </td>
+      <div className="table-wrap">
+        <table className="order-items">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Фото</th>
+              <th>Название</th>
+              <th>Категория</th>
+              <th>Цена</th>
+              <th>Остаток</th>
+              <th>Активен</th>
+              <th></th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {products.map((p) => (
+              <tr key={p.id}>
+                <td>{p.id}</td>
+                <td>
+                  {p.image && (
+                    <img
+                      src={p.image}
+                      alt=""
+                      style={{ width: 48, height: 32, objectFit: 'contain' }}
+                    />
+                  )}
+                </td>
+                <td>{p.title}</td>
+                <td>{p.category}</td>
+                <td>{formatPrice(p.price)}</td>
+                <td>{p.stock}</td>
+                <td>{p.is_active ? 'да' : 'нет'}</td>
+                <td>
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => startEdit(p)}
+                  >
+                    Редактировать
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   )
 }

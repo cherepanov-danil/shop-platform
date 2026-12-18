@@ -20,7 +20,9 @@ function MyOrdersPage() {
       .catch((error) => {
         if (!ignore) setError(error.message)
       })
-    return () => { ignore = true }
+    return () => {
+      ignore = true
+    }
   }, [])
 
   if (error) {
@@ -38,20 +40,22 @@ function MyOrdersPage() {
           Заказов пока нет. <Link to="/">Перейти в каталог</Link>
         </p>
       ) : (
-        <table className="order-items">
-          <tbody>
-            {orders.map((order) => (
-              <tr key={order.id}>
-                <td>
-                  <Link to={`/orders/${order.id}`}>Заказ №{order.id}</Link>
-                </td>
-                <td>{dateFormat.format(new Date(order.created_at))}</td>
-                <td>{order.status_display}</td>
-                <td>{formatPrice(order.total_price)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="table-wrap">
+          <table className="order-items">
+            <tbody>
+              {orders.map((order) => (
+                <tr key={order.id}>
+                  <td>
+                    <Link to={`/orders/${order.id}`}>Заказ №{order.id}</Link>
+                  </td>
+                  <td>{dateFormat.format(new Date(order.created_at))}</td>
+                  <td>{order.status_display}</td>
+                  <td>{formatPrice(order.total_price)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   )

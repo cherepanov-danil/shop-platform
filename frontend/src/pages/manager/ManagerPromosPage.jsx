@@ -112,39 +112,41 @@ function ManagerPromosPage() {
         </div>
       </form>
 
-      <table className="order-items">
-        <thead>
-          <tr>
-            <th>Код</th>
-            <th>Скидка</th>
-            <th>Мин. сумма</th>
-            <th>Использований</th>
-            <th>Активен</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {promos.map((p) => (
-            <tr key={p.id}>
-              <td>{p.code}</td>
-              <td>{p.discount_percent}%</td>
-              <td>{formatPrice(p.min_total)}</td>
-              <td>{p.usage_count}</td>
-              <td>{p.is_active ? 'да' : 'нет'}</td>
-              <td>
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={busyId === p.id}
-                  onClick={() => toggleActive(p)}
-                >
-                  {p.is_active ? 'Деактивировать' : 'Активировать'}
-                </button>
-              </td>
+      <div className="table-wrap">
+        <table className="order-items">
+          <thead>
+            <tr>
+              <th>Код</th>
+              <th>Скидка</th>
+              <th>Мин. сумма</th>
+              <th>Использований</th>
+              <th>Активен</th>
+              <th></th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {promos.map((p) => (
+              <tr key={p.id}>
+                <td>{p.code}</td>
+                <td>{p.discount_percent}%</td>
+                <td>{formatPrice(p.min_total)}</td>
+                <td>{p.usage_count}</td>
+                <td>{p.is_active ? 'да' : 'нет'}</td>
+                <td>
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={busyId === p.id}
+                    onClick={() => toggleActive(p)}
+                  >
+                    {p.is_active ? 'Деактивировать' : 'Активировать'}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   )
 }
