@@ -13,9 +13,9 @@ export function setUnauthorizedHandler(handler) {
   onUnauthorized = handler
 }
 
-async function send(path, { method = 'GET', body, auth = true } = {}) {
+async function send(path, { method = 'GET', body, auth = true, isForm = false } = {}) {
   const headers = {}
-  if (body !== undefined) {
+  if (body !== undefined && !isForm) {
     headers['Content-Type'] = 'application/json'
   }
   const token = getAccessToken()
@@ -27,7 +27,7 @@ async function send(path, { method = 'GET', body, auth = true } = {}) {
     response = await fetch(API_URL + path, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     })
   } catch {
     throw new Error(UNAVAILABLE)
@@ -145,4 +145,40 @@ export function fetchOrder(id) {
 
 export function cancelOrder(id) {
   return request(`/api/orders/${id}/cancel/`, { method: 'POST' })
+}
+
+// --- Рабочее место персонала ---
+
+export function fetchManagerOrders(params = {}) {
+  const query = new URLSearchParams()
+  if (params.status) query.set('status', params.status)
+  const qs = query.toString()
+  return request(`/api/manager/orders/${qs ? `?${qs}` : ''}`)
+}
+
+export function changeOrderStatus(id, status) {
+  return request(`/api/manager/orders/${id}/status/`, {
+    method: 'POST',
+    body: { status },
+  })
+}
+
+export function fetchManagerProducts() {
+  return request('/api/manager/products/')
+}
+
+export function createProduct(formData) {
+  return request('/api/manager/products/', {
+    method: 'POST',
+    body: formData,
+    isForm: true,
+  })
+}
+
+export function updateProduct(id, formData) {
+  return request(`/api/manager/products/${id}/`, {
+    method: 'PATCH',
+    body: formData,
+    isForm: true,
+  })
 }
