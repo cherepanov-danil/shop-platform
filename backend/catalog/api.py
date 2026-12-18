@@ -39,9 +39,7 @@ class ProductViewSet(viewsets.ReadOnlyModelViewSet):
         search = params.get("search")
         if search:
             pattern = re.escape(search)
-            qs = qs.filter(
-                Q(name__iregex=pattern) | Q(description__iregex=pattern)
-            )
+            qs = qs.filter(Q(name__iregex=pattern) | Q(description__iregex=pattern))
 
         in_stock = params.get("stock")
         if in_stock == "1":

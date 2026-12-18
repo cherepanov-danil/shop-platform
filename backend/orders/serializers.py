@@ -2,7 +2,13 @@ from rest_framework import serializers
 from cart.cart import CartLine
 from catalog.models import Product
 from .models import Order, OrderItem
-from .services import OutOfStockError, place_order
+from .services import (
+    MAX_QUANTITY_PER_PRODUCT,
+    OutOfStockError,
+    OrderRuleError,
+    STATUS_TRANSITIONS,
+    place_order,
+)
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
@@ -20,14 +26,27 @@ class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True)
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     total_price = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
+    allowed_transitions = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
         fields = [
-            "id", "status", "status_display", "full_name", "phone",
-            "address", "comment", "created_at", "items", "total_price",
+            "id",
+            "status",
+            "status_display",
+            "allowed_transitions",
+            "full_name",
+            "phone",
+            "address",
+            "comment",
+            "created_at",
+            "items",
+            "total_price",
         ]
         read_only_fields = ["status", "created_at"]
+
+    def get_allowed_transitions(self, order):
+        return STATUS_TRANSITIONS.get(order.status, [])
 
     def validate_items(self, items):
         if not items:
@@ -35,6 +54,11 @@ class OrderSerializer(serializers.ModelSerializer):
         ids = [item["product_id"] for item in items]
         if len(ids) != len(set(ids)):
             raise serializers.ValidationError("Товар повторяется в заказе.")
+        for item in items:
+            if item["quantity"] > MAX_QUANTITY_PER_PRODUCT:
+                raise serializers.ValidationError(
+                    f"Нельзя заказать больше {MAX_QUANTITY_PER_PRODUCT} шт. одного товара."
+                )
         products = Product.objects.filter(is_active=True).in_bulk(ids)
         missing = sorted(set(ids) - set(products))
         if missing:
@@ -46,5 +70,5 @@ class OrderSerializer(serializers.ModelSerializer):
         user = self.context["request"].user
         try:
             return place_order(user, validated_data, cart_lines)
-        except OutOfStockError as error:
+        except (OutOfStockError, OrderRuleError) as error:
             raise serializers.ValidationError({"detail": str(error)})

@@ -62,8 +62,11 @@ class ShopApiTests(APITestCase):
         self.assertEqual(self.product.stock, 3)
 
     def test_out_of_stock_returns_400_and_creates_nothing(self):
+        # Остаток 2, заказываем 5 (≤ 5 по правилу домена, но > остатка).
+        self.product.stock = 2
+        self.product.save(update_fields=["stock"])
         self.client.force_authenticate(self.buyer)
-        response = self.order(6)
+        response = self.order(5)
         self.assertEqual(response.status_code, 400)
         self.assertIn("detail", response.data)
         self.assertFalse(Order.objects.exists())
