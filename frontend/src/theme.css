@@ -1,0 +1,169 @@
+/* === Р10: тёмная тема (CSS-переменные) === */
+
+:root {
+  --tm-bg: #f6f8fa;
+  --tm-text: #1f2328;
+  --tm-muted: #656d76;
+  --tm-card-bg: #ffffff;
+  --tm-border: #d0d7de;
+  --tm-border-soft: #eaeef2;
+  --tm-primary: #1f6feb;
+  --tm-primary-text: #ffffff;
+  --tm-danger: #cf222e;
+  --tm-success: #1a7f37;
+  --tm-success-bg: #dafbe1;
+  --tm-error-bg: #ffebe9;
+  --tm-error-border: #cf222e;
+  --tm-skeleton: #e9ecef;
+}
+
+[data-theme="dark"] {
+  --tm-bg: #0d1117;
+  --tm-text: #e6edf3;
+  --tm-muted: #8b949e;
+  --tm-card-bg: #161b22;
+  --tm-border: #30363d;
+  --tm-border-soft: #21262d;
+  --tm-primary: #58a6ff;
+  --tm-primary-text: #0d1117;
+  --tm-danger: #ff7b72;
+  --tm-success: #3fb950;
+  --tm-success-bg: #0d2818;
+  --tm-error-bg: #2d1215;
+  --tm-error-border: #f85149;
+  --tm-skeleton: #21262d;
+}
+
+/* базовые */
+body {
+  background: var(--tm-bg);
+  color: var(--tm-text);
+}
+
+/* карточки/панели */
+.card,
+.checkout,
+.cart,
+.recently-viewed {
+  background: var(--tm-card-bg);
+  color: var(--tm-text);
+  border-color: var(--tm-border);
+}
+
+.details {
+  background: var(--tm-card-bg);
+  color: var(--tm-text);
+  border-color: var(--tm-primary);
+}
+
+/* поля ввода */
+input,
+select,
+textarea {
+  background: var(--tm-card-bg);
+  color: var(--tm-text);
+  border-color: var(--tm-border);
+}
+
+/* пагинация */
+.pagination button {
+  background: var(--tm-card-bg);
+  color: var(--tm-text);
+  border-color: var(--tm-border);
+}
+.pagination button.active {
+  background: var(--tm-primary);
+  color: var(--tm-primary-text);
+  border-color: var(--tm-primary);
+}
+
+/* приглушённый текст */
+.card-category,
+.empty,
+.hint,
+.nav-user,
+.breadcrumbs,
+.card-stock,
+.cart-title,
+.card-incart {
+  color: var(--tm-muted);
+}
+
+/* основной текст */
+.card-price,
+.cart-total,
+.cart-sum,
+.card h2,
+.details h2,
+.details p,
+h1, h2, h3, p, label, td, th {
+  color: var(--tm-text);
+}
+
+/* ссылки */
+.title-link,
+.breadcrumbs a,
+.recently-viewed a {
+  color: var(--tm-primary);
+}
+
+/* ошибки/удаление */
+.error,
+.link,
+.card-stock.out {
+  color: var(--tm-danger);
+}
+
+/* успех */
+.success,
+.promo.applied,
+.order-ok {
+  background: var(--tm-success-bg);
+  border-color: var(--tm-success);
+  color: var(--tm-text);
+}
+.promo-note {
+  color: var(--tm-success);
+}
+
+.load-error {
+  background: var(--tm-error-bg);
+  border-color: var(--tm-error-border);
+  color: var(--tm-text);
+}
+
+/* скелетоны */
+.skeleton-image,
+.skeleton-line,
+.skeleton-button,
+.card-image {
+  background: var(--tm-skeleton);
+}
+
+/* разделители */
+.cart-line,
+.order-items td,
+.order-items th {
+  border-color: var(--tm-border-soft);
+}
+
+button.secondary {
+  background: var(--tm-border-soft);
+  color: var(--tm-text);
+}
+
+/* кнопка переключения темы в шапке */
+.theme-toggle {
+  padding: 4px 10px;
+  background: rgb(255 255 255 / 20%);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  font-family: inherit;
+}
+.theme-toggle:hover {
+  background: rgb(255 255 255 / 30%);
+}

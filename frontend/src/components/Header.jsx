@@ -1,7 +1,31 @@
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '../context/AuthContext.js'
 import { useCart } from '../context/CartContext.js'
+import { useTheme } from '../context/ThemeContext.js'
 import { formatPrice } from '../utils/format.js'
+
+function ThemeToggle() {
+  const { theme, setTheme } = useTheme()
+  const order = ['light', 'dark', 'system']
+  const next = order[(order.indexOf(theme) + 1) % order.length]
+  const icons = { light: '☀️', dark: '🌙', system: '🖥️' }
+  const titles = {
+    light: 'Светлая тема — нажмите, чтобы включить тёмную',
+    dark: 'Тёмная тема — нажмите, чтобы включить системную',
+    system: 'Как в системе — нажмите, чтобы включить светлую',
+  }
+  return (
+    <button
+      type="button"
+      className="theme-toggle"
+      aria-label={`Тема: ${theme}`}
+      title={titles[theme]}
+      onClick={() => setTheme(next)}
+    >
+      {icons[theme]}
+    </button>
+  )
+}
 
 function Header() {
   const { count, finalTotal } = useCart()
@@ -33,6 +57,7 @@ function Header() {
         ) : (
           <NavLink to="/login">Войти</NavLink>
         )}
+        <ThemeToggle />
       </nav>
     </header>
   )
