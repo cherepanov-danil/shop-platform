@@ -23,7 +23,7 @@ export default function ProductScreen() {
   }
 
   const quantity = getQuantity(product.id)
-  const canAdd = product.stock > quantity
+  const canAdd = product.stock > quantity && quantity < 5
 
   return (
     <View style={styles.screen}>
@@ -48,7 +48,7 @@ export default function ProductScreen() {
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
         <Button
           title={quantity > 0 ? `Добавить ещё (в корзине ${quantity})` : 'В корзину'}
-          onPress={() => addToCart(product.id)}
+          onPress={() => addToCart(product)}
           disabled={!canAdd}
         />
         {quantity > 0 && (

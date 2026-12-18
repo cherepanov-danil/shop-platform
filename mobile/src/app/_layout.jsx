@@ -7,11 +7,12 @@ import AuthProvider from '../context/AuthProvider.jsx'
 import CartProvider from '../context/CartProvider.jsx'
 import CatalogProvider from '../context/CatalogProvider.jsx'
 import { useAuth } from '../context/AuthContext.js'
+import BiometricLockScreen from '../components/BiometricLockScreen.jsx'
 
 SplashScreen.preventAutoHideAsync()
 
 function RootStack() {
-  const { user, status } = useAuth()
+  const { user, status, biometricLocked } = useAuth()
 
   useEffect(() => {
     if (status === 'ready') {
@@ -21,6 +22,9 @@ function RootStack() {
 
   if (status === 'checking') {
     return null
+  }
+  if (biometricLocked) {
+    return <BiometricLockScreen />
   }
 
   return (

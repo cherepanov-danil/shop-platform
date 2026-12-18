@@ -90,11 +90,19 @@ async function request(path, options) {
   return response.json()
 }
 
-// Каталог в нашем API постраничный: {count, next, previous, results}.
-// Берём page_size=32 — все демо-товары влезают на одну страницу.
-export async function fetchProducts() {
-  const data = await request('/api/catalog/products/?page_size=32', { auth: false })
-  return data.results
+// Постраничный каталог: возвращает {count, next, previous, results}
+export function fetchProductsPage(page = 1, pageSize = 8) {
+  return request(`/api/catalog/products/?page=${page}&page_size=${pageSize}`, {
+    auth: false,
+  })
+}
+
+export function fetchProductsByIds(ids) {
+  return request('/api/catalog/products/by-ids/', {
+    method: 'POST',
+    body: { ids },
+    auth: false,
+  })
 }
 
 export function fetchProduct(id) {
@@ -132,6 +140,7 @@ export function fetchOrder(id) {
 export function cancelOrder(id) {
   return request(`/api/orders/${id}/cancel/`, { method: 'POST' })
 }
+
 export function checkPromo(code, items) {
   return request('/api/promo/check/', {
     method: 'POST',

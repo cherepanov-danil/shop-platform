@@ -1,4 +1,5 @@
 // src/context/AuthProvider.jsx
+import * as LocalAuthentication from 'expo-local-authentication'
 import { useEffect, useState } from 'react'
 import * as api from '../api.js'
 import { clearTokens, loadTokens, saveTokens } from '../storage/tokens.js'
@@ -7,6 +8,7 @@ import { AuthContext } from './AuthContext.js'
 function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [status, setStatus] = useState('checking')
+  const [biometricLocked, setBiometricLocked] = useState(false)
 
   useEffect(() => {
     api.setUnauthorizedHandler(() => setUser(null))
@@ -17,8 +19,14 @@ function AuthProvider({ children }) {
     async function restoreSession() {
       try {
         if (await loadTokens()) {
-          const me = await api.fetchMe()
-          if (!ignore) setUser(me)
+          const hasHardware = await LocalAuthentication.hasHardwareAsync()
+          const enrolled = await LocalAuthentication.isEnrolledAsync()
+          if (hasHardware && enrolled) {
+            if (!ignore) setBiometricLocked(true)
+          } else {
+            const me = await api.fetchMe()
+            if (!ignore) setUser(me)
+          }
         }
       } catch {
         await clearTokens()
@@ -29,6 +37,23 @@ function AuthProvider({ children }) {
     restoreSession()
     return () => { ignore = true }
   }, [])
+
+  async function unlockBiometric() {
+    const result = await LocalAuthentication.authenticateAsync({
+      promptMessage: 'Войдите в ТехноМаркет',
+      cancelLabel: 'Отмена',
+    })
+    if (result.success) {
+      setBiometricLocked(false)
+      try {
+        const me = await api.fetchMe()
+        setUser(me)
+      } catch {
+        await clearTokens()
+        setUser(null)
+      }
+    }
+  }
 
   async function login(username, password) {
     const tokens = await api.login(username, password)
@@ -44,9 +69,10 @@ function AuthProvider({ children }) {
   async function logout() {
     await clearTokens()
     setUser(null)
+    setBiometricLocked(false)
   }
 
-  const value = { user, status, login, register, logout }
+  const value = { user, status, biometricLocked, unlockBiometric, login, register, logout }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

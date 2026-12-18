@@ -4,13 +4,12 @@ import * as api from '../api.js'
 import { loadCart, saveCart } from '../storage/cart.js'
 import { loadPromo, savePromo } from '../storage/promo.js'
 import { CartContext } from './CartContext.js'
-import { useCatalog } from './CatalogContext.js'
 
 const MAX_QTY = 5
 
 function CartProvider({ children }) {
-  const { products } = useCatalog()
   const [cartItems, setCartItems] = useState([])
+  const [cartProducts, setCartProducts] = useState([])
   const [loaded, setLoaded] = useState(false)
   const [appliedPromo, setAppliedPromo] = useState(null)
   const [promoError, setPromoError] = useState(null)
@@ -20,7 +19,6 @@ function CartProvider({ children }) {
     promoRef.current = appliedPromo
   }, [appliedPromo])
 
-  // Загрузка корзины и промокода при старте
   useEffect(() => {
     Promise.all([loadCart(), loadPromo()]).then(([items, promo]) => {
       setCartItems(items)
@@ -29,27 +27,44 @@ function CartProvider({ children }) {
     })
   }, [])
 
-  // Сохранение корзины
   useEffect(() => {
     if (loaded) saveCart(cartItems)
   }, [cartItems, loaded])
 
-  // Сохранение промокода
   useEffect(() => {
     if (loaded) savePromo(appliedPromo)
   }, [appliedPromo, loaded])
 
+  // Подгружаем товары для корзины по id (могут быть не загружены в текущую страницу каталога)
+  useEffect(() => {
+    if (!loaded) return
+    if (cartItems.length === 0) {
+      setCartProducts([])
+      return
+    }
+    let ignore = false
+    const ids = cartItems.map((item) => item.productId)
+    api.fetchProductsByIds(ids)
+      .then((data) => {
+        if (!ignore) setCartProducts(data)
+      })
+      .catch(() => {
+        // если не получилось — останутся старые данные
+      })
+    return () => { ignore = true }
+  }, [cartItems, loaded])
+
   const lines = cartItems
     .map((item) => ({
       ...item,
-      product: products.find((product) => product.id === item.productId),
+      product: cartProducts.find((product) => product.id === item.productId),
     }))
     .filter((line) => line.product !== undefined)
 
   const count = lines.reduce((sum, line) => sum + line.quantity, 0)
   const total = lines.reduce((sum, line) => sum + line.product.price * line.quantity, 0)
 
-  // Перепроверка промокода при изменении корзины (правило модуля: не на ноутбуки)
+  // Перепроверка промокода при изменении корзины
   useEffect(() => {
     if (!loaded) return
     if (!promoRef.current) return
@@ -58,20 +73,16 @@ function CartProvider({ children }) {
       setPromoError(null)
       return
     }
-    if (lines.length === 0) return // товары ещё грузятся
+    if (lines.length === 0) return
     let ignore = false
     const items = lines.map((line) => ({
       product_id: line.productId,
       quantity: line.quantity,
     }))
-    api
-      .checkPromo(promoRef.current.code, items)
+    api.checkPromo(promoRef.current.code, items)
       .then((data) => {
         if (!ignore) {
-          setAppliedPromo({
-            code: data.code,
-            discount_percent: data.discount_percent,
-          })
+          setAppliedPromo({ code: data.code, discount_percent: data.discount_percent })
           setPromoError(null)
         }
       })
@@ -81,10 +92,8 @@ function CartProvider({ children }) {
           setPromoError(err.message)
         }
       })
-    return () => {
-      ignore = true
-    }
-  }, [cartItems, products, loaded])
+    return () => { ignore = true }
+  }, [cartItems, cartProducts, loaded])
 
   const discount = appliedPromo
     ? Math.round((total * appliedPromo.discount_percent) / 100)
@@ -96,27 +105,26 @@ function CartProvider({ children }) {
     return item ? item.quantity : 0
   }
 
-  function addToCart(productId) {
-    const product = products.find((p) => p.id === productId)
+  function addToCart(product) {
+    // product — объект из каталога или корзины
     if (!product) return
     const maxQty = Math.min(product.stock, MAX_QTY)
+    if (maxQty <= 0) return
     setCartItems((prev) => {
-      const existing = prev.find((item) => item.productId === productId)
+      const existing = prev.find((item) => item.productId === product.id)
       if (existing) {
         const nextQty = Math.min(existing.quantity + 1, maxQty)
         return prev.map((item) =>
-          item.productId === productId ? { ...item, quantity: nextQty } : item,
+          item.productId === product.id ? { ...item, quantity: nextQty } : item,
         )
       }
-      if (maxQty <= 0) return prev
-      return [...prev, { productId, quantity: 1 }]
+      return [...prev, { productId: product.id, quantity: 1 }]
     })
   }
 
   function changeQuantity(productId, delta) {
-    const product = products.find((p) => p.id === productId)
-    if (!product) return
-    const maxQty = Math.min(product.stock, MAX_QTY)
+    const product = cartProducts.find((p) => p.id === productId)
+    const maxQty = product ? Math.min(product.stock, MAX_QTY) : MAX_QTY
     setCartItems((prev) =>
       prev
         .map((item) => {
@@ -146,10 +154,7 @@ function CartProvider({ children }) {
     }))
     try {
       const data = await api.checkPromo(code, items)
-      setAppliedPromo({
-        code: data.code,
-        discount_percent: data.discount_percent,
-      })
+      setAppliedPromo({ code: data.code, discount_percent: data.discount_percent })
       setPromoError(null)
       return null
     } catch (err) {

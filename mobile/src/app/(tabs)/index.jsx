@@ -1,7 +1,16 @@
 // src/app/(tabs)/index.jsx
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native'
 import ProductCard from '../../components/ProductCard.jsx'
 import ScreenMessage from '../../components/ScreenMessage.jsx'
 import { useCart } from '../../context/CartContext.js'
@@ -11,7 +20,8 @@ import { filterProducts, getCategories } from '../../utils/catalog.js'
 
 export default function CatalogScreen() {
   const router = useRouter()
-  const { products, status, error, refreshing, retry, refresh } = useCatalog()
+  const { products, status, error, refreshing, loadingMore, retry, refresh, loadMore } =
+    useCatalog()
   const { getQuantity } = useCart()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
@@ -58,6 +68,10 @@ export default function CatalogScreen() {
     </View>
   )
 
+  const footer = loadingMore ? (
+    <ActivityIndicator style={styles.loader} color={colors.primary} />
+  ) : null
+
   return (
     <FlatList
       style={styles.list}
@@ -71,9 +85,12 @@ export default function CatalogScreen() {
         />
       )}
       ListHeaderComponent={header}
+      ListFooterComponent={footer}
       ListEmptyComponent={<Text style={styles.empty}>Ничего не найдено</Text>}
       refreshing={refreshing}
       onRefresh={refresh}
+      onEndReached={loadMore}
+      onEndReachedThreshold={0.5}
       keyboardDismissMode="on-drag"
       contentContainerStyle={styles.content}
     />
@@ -109,4 +126,5 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 14, color: colors.text },
   chipTextActive: { color: '#fff' },
   empty: { textAlign: 'center', color: colors.muted, marginTop: 32, fontSize: 16 },
+  loader: { paddingVertical: 20 },
 })
