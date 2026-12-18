@@ -3,6 +3,7 @@ export const defaultFilters = {
   category: '',
   onlyInStock: false,
   sort: 'default',
+  page: 1,
 }
 
 export function filtersFromSearchParams(searchParams) {
@@ -11,6 +12,7 @@ export function filtersFromSearchParams(searchParams) {
     category: searchParams.get('category') ?? '',
     onlyInStock: searchParams.get('stock') === '1',
     sort: searchParams.get('sort') ?? 'default',
+    page: Math.max(1, Number(searchParams.get('page')) || 1),
   }
 }
 
@@ -20,6 +22,7 @@ export function filtersToSearchParams(filters) {
   if (filters.category !== '') params.category = filters.category
   if (filters.onlyInStock) params.stock = '1'
   if (filters.sort !== 'default') params.sort = filters.sort
+  if (filters.page && filters.page > 1) params.page = filters.page
   return params
 }
 
