@@ -5,6 +5,29 @@ from django.urls import reverse
 from catalog.models import Product
 
 
+class PromoCode(models.Model):
+    code = models.CharField("Код", max_length=30, unique=True)
+    discount_percent = models.PositiveSmallIntegerField("Скидка, %")
+    min_total = models.DecimalField(
+        "Минимальная сумма", max_digits=10, decimal_places=2, default=0
+    )
+    is_active = models.BooleanField("Активен", default=True)
+    usage_count = models.PositiveIntegerField("Использований", default=0)
+    created_at = models.DateTimeField("Создан", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "промокод"
+        verbose_name_plural = "промокоды"
+        ordering = ["-created_at"]
+
+    def save(self, *args, **kwargs):
+        self.code = (self.code or "").strip().upper()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.code
+
+
 class Order(models.Model):
     class Status(models.TextChoices):
         NEW = "new", "Новый"
@@ -26,6 +49,10 @@ class Order(models.Model):
     phone = models.CharField("Телефон", max_length=30)
     address = models.CharField("Адрес доставки", max_length=300)
     comment = models.TextField("Комментарий", blank=True)
+    promo_code = models.CharField("Промокод", max_length=30, blank=True)
+    discount_amount = models.DecimalField(
+        "Скидка", max_digits=10, decimal_places=2, default=0
+    )
     created_at = models.DateTimeField("Оформлен", auto_now_add=True)
     updated_at = models.DateTimeField("Изменён", auto_now=True)
 
@@ -41,8 +68,12 @@ class Order(models.Model):
         return reverse("orders:detail", args=[self.pk])
 
     @property
-    def total_price(self):
+    def subtotal(self):
         return sum(item.total for item in self.items.all())
+
+    @property
+    def total_price(self):
+        return self.subtotal - self.discount_amount
 
     @property
     def can_be_cancelled(self):

@@ -1,11 +1,27 @@
-from rest_framework import mixins, viewsets
+from decimal import Decimal
+
+from django.urls import path
+from rest_framework import mixins, permissions, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.routers import DefaultRouter
+from rest_framework.views import APIView
+
 from accounts.permissions import IsManager
-from .models import Order
-from .serializers import OrderSerializer
-from .services import cancel_order, change_order_status
+from cart.cart import CartLine
+from catalog.models import Product
+from .models import Order, PromoCode
+from .serializers import (
+    OrderSerializer,
+    PromoCheckSerializer,
+    PromoCodeSerializer,
+)
+from .services import (
+    PromoError,
+    cancel_order,
+    change_order_status,
+    check_promo,
+)
 
 
 class OrderViewSet(
@@ -55,7 +71,58 @@ class ManagerOrderViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(self.get_serializer(order).data)
 
 
+class ManagerPromoViewSet(viewsets.ModelViewSet):
+    serializer_class = PromoCodeSerializer
+    permission_classes = [IsManager]
+    queryset = PromoCode.objects.all()
+    pagination_class = None
+
+
+class PromoCheckView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        serializer = PromoCheckSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        items = serializer.validated_data["items"]
+
+        ids = [item["product_id"] for item in items]
+        products = Product.objects.filter(is_active=True).in_bulk(ids)
+        cart_lines = []
+        for item in items:
+            product = products.get(item["product_id"])
+            if product is None:
+                return Response(
+                    {"detail": f"Товара с id {item['product_id']} нет в каталоге."},
+                    status=400,
+                )
+            cart_lines.append(CartLine(product, item["quantity"]))
+
+        try:
+            promo, discount = check_promo(serializer.validated_data["code"], cart_lines)
+        except PromoError as error:
+            return Response({"detail": str(error)}, status=400)
+
+        subtotal = sum(
+            (line.product.price * line.quantity for line in cart_lines),
+            Decimal("0"),
+        )
+        return Response(
+            {
+                "code": promo.code if promo else "",
+                "discount_percent": promo.discount_percent if promo else 0,
+                "subtotal": subtotal,
+                "discount": discount,
+                "total": subtotal - discount,
+            }
+        )
+
+
 router = DefaultRouter()
 router.register("orders", OrderViewSet, basename="order")
 router.register("manager/orders", ManagerOrderViewSet, basename="manager-order")
-urlpatterns = router.urls
+router.register("manager/promos", ManagerPromoViewSet, basename="manager-promo")
+
+urlpatterns = router.urls + [
+    path("promo/check/", PromoCheckView.as_view(), name="promo-check"),
+]

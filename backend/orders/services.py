@@ -1,6 +1,9 @@
+from decimal import Decimal
+
 from django.db import transaction
+
 from catalog.models import Product
-from .models import Order, OrderItem
+from .models import Order, OrderItem, PromoCode
 
 
 class OutOfStockError(Exception):
@@ -11,7 +14,13 @@ class OrderRuleError(Exception):
     pass
 
 
+class PromoError(Exception):
+    pass
+
+
 MAX_QUANTITY_PER_PRODUCT = 5
+
+PROMO_FORBIDDEN_CATEGORY_SLUGS = ("laptops",)
 
 # Допустимые переходы статусов заказа
 STATUS_TRANSITIONS = {
@@ -23,8 +32,42 @@ STATUS_TRANSITIONS = {
 }
 
 
+def check_promo(code, cart_lines, lock=False):
+    """Проверяет промокод и возвращает (PromoCode|None, discount)."""
+    code = (code or "").strip().upper()
+    if not code:
+        return None, Decimal("0")
+
+    qs = PromoCode.objects
+    if lock:
+        qs = qs.select_for_update()
+    promo = qs.filter(code=code).first()
+
+    if promo is None:
+        raise PromoError("Промокод не найден.")
+    if not promo.is_active:
+        raise PromoError("Промокод неактивен.")
+
+    for line in cart_lines:
+        category = line.product.category
+        if category and category.slug in PROMO_FORBIDDEN_CATEGORY_SLUGS:
+            raise PromoError("Промокод не действует на ноутбуки.")
+
+    subtotal = sum(
+        (line.product.price * line.quantity for line in cart_lines),
+        Decimal("0"),
+    )
+    if subtotal < promo.min_total:
+        raise PromoError(f"Промокод действует при заказе от {promo.min_total} ₽.")
+
+    discount = (subtotal * promo.discount_percent / Decimal("100")).quantize(
+        Decimal("0.01")
+    )
+    return promo, discount
+
+
 @transaction.atomic
-def place_order(user, order_data, cart_lines):
+def place_order(user, order_data, cart_lines, promo_code=""):
     """Создаёт заказ из строк корзины и списывает товар со склада."""
     product_ids = [line.product.pk for line in cart_lines]
     products = Product.objects.select_for_update().in_bulk(product_ids)
@@ -35,14 +78,31 @@ def place_order(user, order_data, cart_lines):
                 f"Нельзя заказать больше {MAX_QUANTITY_PER_PRODUCT} шт. одного товара."
             )
 
-    order = Order.objects.create(user=user, **order_data)
-
     for line in cart_lines:
         product = products[line.product.pk]
         if product.stock < line.quantity:
             raise OutOfStockError(
                 f"Товара «{product.name}» на складе {product.stock} шт., а в корзине {line.quantity}."
             )
+
+    discount = Decimal("0")
+    applied_code = ""
+    if promo_code:
+        promo, discount = check_promo(promo_code, cart_lines, lock=True)
+        if promo is not None:
+            promo.usage_count += 1
+            promo.save(update_fields=["usage_count"])
+            applied_code = promo.code
+
+    order = Order.objects.create(
+        user=user,
+        promo_code=applied_code,
+        discount_amount=discount,
+        **order_data,
+    )
+
+    for line in cart_lines:
+        product = products[line.product.pk]
         OrderItem.objects.create(
             order=order,
             product=product,
