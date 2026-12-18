@@ -62,8 +62,7 @@ function errorMessage(data) {
 
 async function request(path, options) {
   let response = await send(path, options)
-  
-  // Если 401 (токен протух) и есть refresh — обновляем и повторяем
+
   if (response.status === 401 && getRefreshToken()) {
     const refreshed = await refreshAccessToken()
     if (!refreshed) {
@@ -72,24 +71,42 @@ async function request(path, options) {
     }
     response = await send(path, options)
   }
-  
+
   if (!response.ok) {
-    let message = `Сервер ответил ошибкой ${response.status}`
+    let data = null
     try {
-      message = errorMessage(await response.json()) || message
+      data = await response.json()
     } catch {
       // тело ответа не JSON
     }
+    const message = data ? errorMessage(data) : `Сервер ответил ошибкой ${response.status}`
     const error = new Error(message)
     error.status = response.status
+    error.data = data
     throw error
   }
   return response.json()
 }
 
-export function fetchProducts() {
-  return request('/api/catalog/products/')
+export function fetchProducts(params = {}) {
+  const query = new URLSearchParams()
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      query.set(key, value)
+    }
+  })
+  const qs = query.toString()
+  return request(`/api/catalog/products/${qs ? `?${qs}` : ''}`)
 }
+
+export function fetchCategories() {
+  return request('/api/catalog/categories/')
+}
+
+export function fetchProductsByIds(ids) {
+  return request('/api/catalog/products/by-ids/', { method: 'POST', body: { ids } })
+}
+
 export function fetchProduct(id) {
   return request(`/api/catalog/products/${id}/`)
 }
@@ -110,19 +127,22 @@ export function fetchMe() {
   return request('/api/auth/me/')
 }
 
+export function updateMe(data) {
+  return request('/api/auth/me/', { method: 'PATCH', body: data })
+}
+
 export function createOrder(order) {
   return request('/api/orders/', { method: 'POST', body: order })
 }
+
 export function fetchOrders() {
   return request('/api/orders/')
 }
+
 export function fetchOrder(id) {
   return request(`/api/orders/${id}/`)
 }
 
 export function cancelOrder(id) {
   return request(`/api/orders/${id}/cancel/`, { method: 'POST' })
-}
-export function updateMe(data) {
-  return request('/api/auth/me/', { method: 'PATCH', body: data })
 }

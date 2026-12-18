@@ -391,3 +391,29 @@ textarea {
   margin: 12px 0;
   border-radius: 8px;
 }
+/* --- Скелетоны --- */
+.skeleton {
+  pointer-events: none;
+}
+.skeleton-image {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  background: #e9ecef;
+}
+.skeleton-line {
+  height: 16px;
+  margin-bottom: 8px;
+  border-radius: 4px;
+  background: #e9ecef;
+}
+.skeleton-line.short {
+  width: 40%;
+}
+.skeleton-button {
+  height: 36px;
+  width: 120px;
+  border-radius: 6px;
+  background: #e9ecef;
+}
