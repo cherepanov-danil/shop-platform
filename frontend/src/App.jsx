@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
 import Layout from './components/Layout.jsx'
 import RequireAuth from './components/RequireAuth.jsx'
@@ -6,17 +7,23 @@ import ManagerLayout from './layouts/ManagerLayout.jsx'
 import CatalogPage from './pages/CatalogPage.jsx'
 import ProductPage from './pages/ProductPage.jsx'
 import CartPage from './pages/CartPage.jsx'
-import CheckoutPage from './pages/CheckoutPage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
-import MyOrdersPage from './pages/MyOrdersPage.jsx'
-import OrderPage from './pages/OrderPage.jsx'
-import ProfilePage from './pages/ProfilePage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
-import ManagerOrdersPage from './pages/manager/ManagerOrdersPage.jsx'
-import ManagerProductsPage from './pages/manager/ManagerProductsPage.jsx'
-import ManagerPromosPage from './pages/manager/ManagerPromosPage.jsx'
-import './App.css'
+
+// Ленивая загрузка: код этих страниц попадёт в отдельные JS-файлы
+const CheckoutPage = lazy(() => import('./pages/CheckoutPage.jsx'))
+const MyOrdersPage = lazy(() => import('./pages/MyOrdersPage.jsx'))
+const OrderPage = lazy(() => import('./pages/OrderPage.jsx'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'))
+
+const ManagerOrdersPage = lazy(() => import('./pages/manager/ManagerOrdersPage.jsx'))
+const ManagerProductsPage = lazy(() => import('./pages/manager/ManagerProductsPage.jsx'))
+const ManagerPromosPage = lazy(() => import('./pages/manager/ManagerPromosPage.jsx'))
+
+function PageFallback() {
+  return <p className="empty">Загрузка страницы…</p>
+}
 
 function App() {
   return (
@@ -29,10 +36,38 @@ function App() {
         <Route path="register" element={<RegisterPage />} />
 
         <Route element={<RequireAuth />}>
-          <Route path="checkout" element={<CheckoutPage />} />
-          <Route path="orders" element={<MyOrdersPage />} />
-          <Route path="orders/:orderId" element={<OrderPage />} />
-          <Route path="profile" element={<ProfilePage />} />
+          <Route
+            path="checkout"
+            element={
+              <Suspense fallback={<PageFallback />}>
+                <CheckoutPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="orders"
+            element={
+              <Suspense fallback={<PageFallback />}>
+                <MyOrdersPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="orders/:orderId"
+            element={
+              <Suspense fallback={<PageFallback />}>
+                <OrderPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="profile"
+            element={
+              <Suspense fallback={<PageFallback />}>
+                <ProfilePage />
+              </Suspense>
+            }
+          />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />
@@ -40,9 +75,30 @@ function App() {
 
       <Route path="/manager" element={<RequireManager />}>
         <Route element={<ManagerLayout />}>
-          <Route index element={<ManagerOrdersPage />} />
-          <Route path="products" element={<ManagerProductsPage />} />
-          <Route path="promos" element={<ManagerPromosPage />} />
+          <Route
+            index
+            element={
+              <Suspense fallback={<PageFallback />}>
+                <ManagerOrdersPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="products"
+            element={
+              <Suspense fallback={<PageFallback />}>
+                <ManagerProductsPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="promos"
+            element={
+              <Suspense fallback={<PageFallback />}>
+                <ManagerPromosPage />
+              </Suspense>
+            }
+          />
         </Route>
       </Route>
     </Routes>
