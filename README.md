@@ -64,3 +64,24 @@
 **Вход** `POST /api/auth/token/`:
 ```json
 {"username": "buyer", "password": "BuyerPass2026!"}
+
+### Р6 — размеры бандла до и после
+
+**До (без lazy):** единый `dist/assets/index-*.js` ~280–290 kB (все страницы в одном файле).
+
+**После (React.lazy):**
+
+| Файл | Размер | gzip |
+|---|---|---|
+| `index-*.js` (витрина + провайдеры) | 246.61 kB | 76.63 kB |
+| `components-*.js` (общие) | 30.12 kB | 11.01 kB |
+| `useDocumentTitle-*.js` | 9.12 kB | 3.57 kB |
+| `ManagerProductsPage-*.js` | 5.03 kB | 1.86 kB |
+| `CheckoutPage-*.js` | 4.81 kB | 2.04 kB |
+| `ManagerPromosPage-*.js` | 2.92 kB | 1.18 kB |
+| `ManagerOrdersPage-*.js` | 2.56 kB | 1.16 kB |
+| `OrderPage-*.js` | 2.49 kB | 1.19 kB |
+| `ProfilePage-*.js` | 1.49 kB | 0.75 kB |
+| `MyOrdersPage-*.js` | 1.29 kB | 0.69 kB |
+
+Покупатель не скачивает код рабочего места персонала, а страницы оформления и заказов грузятся только при переходе на них.
